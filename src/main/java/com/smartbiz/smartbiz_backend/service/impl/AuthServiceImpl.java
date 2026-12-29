@@ -1,23 +1,36 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
-import com.smartbiz.smartbiz_backend.dto.AuthResponseDto;
-import com.smartbiz.smartbiz_backend.dto.LoginRequestDto;
-import com.smartbiz.smartbiz_backend.dto.RegisterRequestDto;
-import com.smartbiz.smartbiz_backend.dto.UserResponseDto;
-import com.smartbiz.smartbiz_backend.entity.*;
+import com.smartbiz.smartbiz_backend.constants.AppConstants;
+import com.smartbiz.smartbiz_backend.dto.request.LoginRequest;
+import com.smartbiz.smartbiz_backend.dto.request.RegisterRequest;
+import com.smartbiz.smartbiz_backend.dto.response.AuthResponse;
+import com.smartbiz.smartbiz_backend.dto.response.UserResponse;
+import com.smartbiz.smartbiz_backend.entity.Admin;
+import com.smartbiz.smartbiz_backend.entity.Business;
+import com.smartbiz.smartbiz_backend.entity.Subscription;
+import com.smartbiz.smartbiz_backend.entity.SubscriptionPlan;
+import com.smartbiz.smartbiz_backend.entity.User;
 import com.smartbiz.smartbiz_backend.enums.SubscriptionStatus;
-import com.smartbiz.smartbiz_backend.repository.*;
+import com.smartbiz.smartbiz_backend.enums.UserRole;
+import com.smartbiz.smartbiz_backend.exception.DuplicateResourceException;
+import com.smartbiz.smartbiz_backend.exception.InvalidCredentialsException;
+import com.smartbiz.smartbiz_backend.exception.ResourceNotFoundException;
+import com.smartbiz.smartbiz_backend.mapper.UserMapper;
+import com.smartbiz.smartbiz_backend.repository.AdminRepo;
+import com.smartbiz.smartbiz_backend.repository.BusinessRepo;
+import com.smartbiz.smartbiz_backend.repository.SubscriptionPlanRepo;
+import com.smartbiz.smartbiz_backend.repository.SubscriptionRepo;
+import com.smartbiz.smartbiz_backend.repository.UserRepo;
 import com.smartbiz.smartbiz_backend.security.JwtUtils;
 import com.smartbiz.smartbiz_backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -26,129 +39,68 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepo userRepo;
     private final AdminRepo adminRepo;
     private final BusinessRepo businessRepo;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtUtils jwtUtils;
-    private final AuthenticationManager authenticationManager;
     private final SubscriptionRepo subscriptionRepo;
     private final SubscriptionPlanRepo subscriptionPlanRepo;
-
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtils jwtUtils;
+    private final UserMapper userMapper;
 
     @Override
-    public AuthResponseDto login(LoginRequestDto loginRequest) {
-        var adminOpt = adminRepo.findByEmail(loginRequest.getEmail());
-        var userOpt = userRepo.findByEmail(loginRequest.getEmail());
-
-        if (adminOpt.isPresent() && userOpt.isPresent()) {
-            throw new RuntimeException("Duplicate email detected. Contact system administrator.");
+    public AuthResponse login(LoginRequest request) {
+        Optional<Admin> admin = adminRepo.findByEmail(request.getEmail());
+        if (admin.isPresent()) {
+            checkPassword(request.getPassword(), admin.get().getPassword());
+            return signIn(userMapper.toResponse(admin.get()));
         }
 
-        if (adminOpt.isPresent()) {
-            Admin admin = adminOpt.get();
-
-            if (!passwordEncoder.matches(loginRequest.getPassword(), admin.getPassword())) {
-                throw new RuntimeException("Invalid credentials");
-            }
-
-            String token = jwtUtils.generateToken(admin.getEmail());
-            return new AuthResponseDto(token, toAdminResponse(admin));
-        }
-
-        if (userOpt.isPresent()) {
-            User user = userOpt.get();
-
-            if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
-                throw new RuntimeException("Invalid credentials");
-            }
-
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            loginRequest.getEmail(),
-                            loginRequest.getPassword()));
-
-            String token = jwtUtils.generateToken(user.getEmail());
-            return new AuthResponseDto(token, toUserResponse(user));
-        }
-
-        throw new RuntimeException("Invalid credentials");
+        User user = userRepo.findByEmail(request.getEmail()).orElseThrow(InvalidCredentialsException::new);
+        checkPassword(request.getPassword(), user.getPassword());
+        return signIn(userMapper.toResponse(user));
     }
 
+    // Public sign-up only ever creates business owners; the first admin comes from AdminDataSeeder
     @Override
     @Transactional
-    public AuthResponseDto register(RegisterRequestDto registerRequest) {
-        if (adminRepo.existsByEmail(registerRequest.getEmail())
-                || userRepo.existsByEmail(registerRequest.getEmail())) {
-            throw new RuntimeException("Email already exists");
+    public AuthResponse register(RegisterRequest request) {
+        if (adminRepo.existsByEmail(request.getEmail()) || userRepo.existsByEmail(request.getEmail())) {
+            throw new DuplicateResourceException("Email already exists");
         }
-        String role = registerRequest.getRole() != null
-                ? registerRequest.getRole().toUpperCase()
-                : "OWNER";
+        return signIn(registerOwner(request));
+    }
 
-        if ("ADMIN".equals(role)) {
-
-            Admin admin = adminRepo.save(Admin.builder()
-                    .name(registerRequest.getName())
-                    .email(registerRequest.getEmail())
-                    .password(passwordEncoder.encode(registerRequest.getPassword()))
-                    .phone(registerRequest.getPhone())
-                    .build());
-
-            String token = jwtUtils.generateToken(admin.getEmail());
-            return new AuthResponseDto(token, toAdminResponse(admin));
-        }
-
+    private UserResponse registerOwner(RegisterRequest request) {
         Business business = businessRepo.save(Business.builder()
-                .name(registerRequest.getBusinessName())
-                .address(registerRequest.getBusinessAddress())
+                .name(request.getBusinessName())
+                .address(request.getBusinessAddress())
                 .build());
 
-        SubscriptionPlan freePlan = subscriptionPlanRepo
-                .findByName("Free")
-                .orElseThrow(() ->
-                        new RuntimeException("Free subscription plan not found"));
-
-        subscriptionRepo.save(
-                Subscription.builder()
-                        .business(business)
-                        .plan(freePlan)
-                        .status(SubscriptionStatus.ACTIVE)
-                        .startDate(LocalDate.now())
-                        .endDate(LocalDate.now().plusMonths(1))
-                        .createdAt(LocalDateTime.now())
-                        .build()
-        );
-
-        User user = userRepo.save(User.builder()
-                .name(registerRequest.getName())
-                .email(registerRequest.getEmail())
-                .password(passwordEncoder.encode(registerRequest.getPassword()))
-                .role("OWNER")
+        SubscriptionPlan freePlan = subscriptionPlanRepo.findByName(AppConstants.FREE_PLAN)
+                .orElseThrow(() -> new ResourceNotFoundException("Free subscription plan"));
+        subscriptionRepo.save(Subscription.builder()
                 .business(business)
+                .plan(freePlan)
+                .status(SubscriptionStatus.ACTIVE)
+                .startDate(LocalDate.now())
+                .endDate(LocalDate.now().plusMonths(1))
+                .createdAt(LocalDateTime.now())
                 .build());
 
-        String token = jwtUtils.generateToken(user.getEmail());
-        return new AuthResponseDto(token, toUserResponse(user));
+        return userMapper.toResponse(userRepo.save(User.builder()
+                .name(request.getName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(UserRole.OWNER)
+                .business(business)
+                .build()));
     }
 
-    private UserResponseDto toUserResponse(User user) {
-        return UserResponseDto.builder()
-                .id(user.getUserId())
-                .name(user.getName())
-                .email(user.getEmail())
-                .role(user.getRole())
-                .businessId(user.getBusiness() != null ? user.getBusiness().getBusinessId() : null)
-                .businessName(user.getBusiness() != null ? user.getBusiness().getName() : null)
-                .build();
+    private void checkPassword(String given, String stored) {
+        if (!passwordEncoder.matches(given, stored)) {
+            throw new InvalidCredentialsException();
+        }
     }
 
-    private UserResponseDto toAdminResponse(Admin admin) {
-        return UserResponseDto.builder()
-                .id(admin.getAdminId())
-                .name(admin.getName())
-                .email(admin.getEmail())
-                .role("ADMIN")
-                .businessId(null)
-                .businessName(null)
-                .build();
+    private AuthResponse signIn(UserResponse user) {
+        return new AuthResponse(jwtUtils.generateToken(user.getEmail()), user);
     }
-
 }

@@ -1,17 +1,18 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
-import com.smartbiz.smartbiz_backend.security.AccessGuard;
-import com.smartbiz.smartbiz_backend.dto.SupplierRequest;
-import com.smartbiz.smartbiz_backend.dto.SupplierResponse;
+import com.smartbiz.smartbiz_backend.dto.request.SupplierRequest;
+import com.smartbiz.smartbiz_backend.dto.response.SupplierResponse;
 import com.smartbiz.smartbiz_backend.entity.Supplier;
+import com.smartbiz.smartbiz_backend.exception.ResourceNotFoundException;
+import com.smartbiz.smartbiz_backend.mapper.SupplierMapper;
 import com.smartbiz.smartbiz_backend.repository.BusinessRepo;
 import com.smartbiz.smartbiz_backend.repository.SupplierRepo;
+import com.smartbiz.smartbiz_backend.security.AccessGuard;
 import com.smartbiz.smartbiz_backend.service.SupplierService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-
 
 @Service
 @RequiredArgsConstructor
@@ -20,63 +21,47 @@ public class SupplierServiceImpl implements SupplierService {
     private final SupplierRepo supplierRepo;
     private final BusinessRepo businessRepo;
     private final AccessGuard accessGuard;
+    private final SupplierMapper supplierMapper;
+
+    @Override
+    public SupplierResponse saveSupplier(SupplierRequest request) {
+        accessGuard.requireBusiness(request.getBusinessId());
+        Supplier supplier = new Supplier();
+        supplier.setBusiness(businessRepo.findById(request.getBusinessId())
+                .orElseThrow(() -> new ResourceNotFoundException("Business")));
+        supplierMapper.apply(request, supplier);
+        return supplierMapper.toResponse(supplierRepo.save(supplier));
+    }
+
+    @Override
+    public SupplierResponse updateSupplier(Long supplierId, SupplierRequest request) {
+        Supplier supplier = getOwned(supplierId);
+        supplierMapper.apply(request, supplier);
+        return supplierMapper.toResponse(supplierRepo.save(supplier));
+    }
 
     @Override
     public SupplierResponse searchSupplier(Long supplierId) {
-        return mapToResponse(getOwned(supplierId));
+        return supplierMapper.toResponse(getOwned(supplierId));
     }
 
     @Override
-    public SupplierResponse saveSupplier(SupplierRequest supplierRequest) {
-        accessGuard.requireBusiness(supplierRequest.getBusinessId());
-        Supplier save = supplierRepo.save(new Supplier(supplierRequest.getName(), supplierRequest.getEmail(), supplierRequest.getPhone(), businessRepo.findById(supplierRequest.getBusinessId()).orElseThrow()));
-        return new SupplierResponse(save.getSupplierId(), save.getName(), save.getEmail(), save.getPhone(),save.getCreatedAt());
-    }
-
-    @Override
-    public boolean deleteSupplier(Long supplierId) {
-        Supplier delete = getOwned(supplierId);
-        supplierRepo.delete(delete);
-        return true;
-    }
-
-    @Override
-    public boolean updateSupplier(Long supplierId, SupplierRequest supplierRequest) {
-        Supplier update = getOwned(supplierId);
-        update.setName(supplierRequest.getName());
-        update.setEmail(supplierRequest.getEmail());
-        update.setPhone(supplierRequest.getPhone());
-
-        supplierRepo.save(update);
-
-        return true;
+    public void deleteSupplier(Long supplierId) {
+        supplierRepo.delete(getOwned(supplierId));
     }
 
     @Override
     public List<SupplierResponse> getAllSuppliers() {
-        List<Supplier> allSuppliers = accessGuard.isAdmin()
+        List<Supplier> suppliers = accessGuard.isAdmin()
                 ? supplierRepo.findAll()
                 : supplierRepo.findByBusiness_BusinessId(accessGuard.currentBusinessId());
-        return allSuppliers.stream()
-                .map(this::mapToResponse)
-                .toList();
+        return suppliers.stream().map(supplierMapper::toResponse).toList();
     }
 
     private Supplier getOwned(Long supplierId) {
         Supplier supplier = supplierRepo.findById(supplierId)
-                .orElseThrow(() -> new RuntimeException("Supplier not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Supplier"));
         accessGuard.requireBusiness(supplier.getBusiness());
         return supplier;
-    }
-
-    private SupplierResponse mapToResponse (Supplier supplier){
-        return SupplierResponse.builder()
-                .id(supplier.getSupplierId())
-                .name(supplier.getName())
-                .phone(supplier.getPhone())
-                .email(supplier.getEmail())
-                .createdAt(supplier.getCreatedAt())
-                .build();
-
     }
 }

@@ -1,8 +1,11 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
-import com.smartbiz.smartbiz_backend.dto.SubscriptionPlanRequest;
-import com.smartbiz.smartbiz_backend.dto.SubscriptionPlanResponse;
+import com.smartbiz.smartbiz_backend.dto.request.SubscriptionPlanRequest;
+import com.smartbiz.smartbiz_backend.dto.response.SubscriptionPlanResponse;
 import com.smartbiz.smartbiz_backend.entity.SubscriptionPlan;
+import com.smartbiz.smartbiz_backend.exception.DuplicateResourceException;
+import com.smartbiz.smartbiz_backend.exception.ResourceNotFoundException;
+import com.smartbiz.smartbiz_backend.mapper.SubscriptionPlanMapper;
 import com.smartbiz.smartbiz_backend.repository.SubscriptionPlanRepo;
 import com.smartbiz.smartbiz_backend.service.SubscriptionPlanService;
 import lombok.RequiredArgsConstructor;
@@ -14,110 +17,54 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class SubscriptionPlanServiceImpl implements SubscriptionPlanService {
+
     private final SubscriptionPlanRepo subscriptionPlanRepo;
+    private final SubscriptionPlanMapper subscriptionPlanMapper;
 
     @Override
     public SubscriptionPlanResponse createPlan(SubscriptionPlanRequest request) {
-        if(subscriptionPlanRepo.existsByName(request.getName())){
-            throw new RuntimeException("Plan already exists.");
+        if (subscriptionPlanRepo.existsByName(request.getName())) {
+            throw new DuplicateResourceException("Plan already exists");
         }
-
-        SubscriptionPlan plan = SubscriptionPlan.builder()
-                .name(request.getName())
-                .price(request.getPrice())
-                .maxUsers(request.getMaxUsers())
-                .maxProducts(request.getMaxProducts())
-                .aiEnabled(request.getAiEnabled())
-                .advancedReports(request.getAdvancedReports())
-                .emailSupport(request.getEmailSupport())
-                .prioritySupport(request.getPrioritySupport())
-                .description(request.getDescription())
-                .active(request.getActive())
-                .createdAt(LocalDateTime.now())
-                .build();
-
-        subscriptionPlanRepo.save(plan);
-
-        return toResponse(plan);
+        SubscriptionPlan plan = new SubscriptionPlan();
+        plan.setCreatedAt(LocalDateTime.now());
+        return save(request, plan);
     }
 
     @Override
     public SubscriptionPlanResponse updatePlan(Long id, SubscriptionPlanRequest request) {
-        SubscriptionPlan plan = subscriptionPlanRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Plan not found"));
-
-        plan.setName(request.getName());
-        plan.setPrice(request.getPrice());
-        plan.setMaxUsers(request.getMaxUsers());
-        plan.setMaxProducts(request.getMaxProducts());
-        plan.setAiEnabled(request.getAiEnabled());
-        plan.setAdvancedReports(request.getAdvancedReports());
-        plan.setEmailSupport(request.getEmailSupport());
-        plan.setPrioritySupport(request.getPrioritySupport());
-        plan.setDescription(request.getDescription());
-        plan.setActive(request.getActive());
-
-        subscriptionPlanRepo.save(plan);
-
-        return toResponse(plan);
-    }
-
-    @Override
-    public boolean deletePlan(Long id) {
-        SubscriptionPlan plan = subscriptionPlanRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Plan not found"));
-
-        subscriptionPlanRepo.delete(plan);
-
-        return true;
+        return save(request, getById(id));
     }
 
     @Override
     public SubscriptionPlanResponse getPlan(Long id) {
-        SubscriptionPlan plan = subscriptionPlanRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Plan not found"));
-
-        return toResponse(plan);
+        return subscriptionPlanMapper.toResponse(getById(id));
     }
 
     @Override
     public List<SubscriptionPlanResponse> getAllPlans() {
-
-        return subscriptionPlanRepo.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return subscriptionPlanRepo.findAll().stream().map(subscriptionPlanMapper::toResponse).toList();
     }
-
 
     @Override
-    public boolean toggleStatus(Long id) {
-        SubscriptionPlan plan = subscriptionPlanRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Plan not found"));
-
+    public SubscriptionPlanResponse toggleStatus(Long id) {
+        SubscriptionPlan plan = getById(id);
         plan.setActive(!plan.getActive());
-
-        subscriptionPlanRepo.save(plan);
-
-        return true;
+        return subscriptionPlanMapper.toResponse(subscriptionPlanRepo.save(plan));
     }
 
-    private SubscriptionPlanResponse toResponse(SubscriptionPlan plan){
-
-        return SubscriptionPlanResponse.builder()
-                .planId(plan.getPlanId())
-                .name(plan.getName())
-                .price(plan.getPrice())
-                .maxUsers(plan.getMaxUsers())
-                .maxProducts(plan.getMaxProducts())
-                .aiEnabled(plan.getAiEnabled())
-                .advancedReports(plan.getAdvancedReports())
-                .emailSupport(plan.getEmailSupport())
-                .prioritySupport(plan.getPrioritySupport())
-                .active(plan.getActive())
-                .description(plan.getDescription())
-                .build();
-
+    @Override
+    public void deletePlan(Long id) {
+        subscriptionPlanRepo.delete(getById(id));
     }
 
+    private SubscriptionPlanResponse save(SubscriptionPlanRequest request, SubscriptionPlan plan) {
+        subscriptionPlanMapper.apply(request, plan);
+        return subscriptionPlanMapper.toResponse(subscriptionPlanRepo.save(plan));
+    }
+
+    private SubscriptionPlan getById(Long id) {
+        return subscriptionPlanRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Plan"));
+    }
 }

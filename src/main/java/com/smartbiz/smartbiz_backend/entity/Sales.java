@@ -1,12 +1,14 @@
 package com.smartbiz.smartbiz_backend.entity;
 
+import com.smartbiz.smartbiz_backend.enums.PaymentMethod;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.sql.results.graph.Fetch;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,7 +23,9 @@ public class Sales {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long salesId;
 
-    private String paymentMethod;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private PaymentMethod paymentMethod;
     private Double totalAmount;
     private LocalDateTime salesDate;
 

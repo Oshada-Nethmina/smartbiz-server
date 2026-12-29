@@ -1,7 +1,7 @@
 package com.smartbiz.smartbiz_backend.controller;
 
-import com.smartbiz.smartbiz_backend.dto.ApiResponse;
-import com.smartbiz.smartbiz_backend.dto.InvoiceResponse;
+import com.smartbiz.smartbiz_backend.dto.response.ApiResponse;
+import com.smartbiz.smartbiz_backend.dto.response.InvoiceResponse;
 import com.smartbiz.smartbiz_backend.service.InvoiceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
