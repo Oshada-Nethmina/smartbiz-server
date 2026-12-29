@@ -1,5 +1,7 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
+import com.smartbiz.smartbiz_backend.dto.ChartDataPoint;
+import com.smartbiz.smartbiz_backend.security.AccessGuard;
 import com.smartbiz.smartbiz_backend.dto.ExpenseSummaryResponse;
 import com.smartbiz.smartbiz_backend.dto.FinanceRequest;
 import com.smartbiz.smartbiz_backend.dto.FinanceResponse;
@@ -22,14 +24,18 @@ public class FinanceServiceImpl implements FinanceService {
 
     private final FinanceRepo financeRepo;
     private final BusinessRepo businessRepo;
+    private final AccessGuard accessGuard;
+    private final BusinessFigures businessFigures;
 
     @Override
     public FinanceResponse saveFinance(FinanceRequest financeRequest) {
+        accessGuard.requireBusiness(financeRequest.getBusinessId());
         Business business = businessRepo.findById(financeRequest.getBusinessId()).orElseThrow();
         Finance save = Finance.builder()
                 .amount(financeRequest.getAmount())
                 .category(financeRequest.getCategory())
                 .title(financeRequest.getTitle())
+                .description(financeRequest.getDescription())
                 .createdAt(
                         financeRequest.getDate() != null
                                 ? financeRequest.getDate().atStartOfDay()
@@ -45,19 +51,21 @@ public class FinanceServiceImpl implements FinanceService {
 
     @Override
     public FinanceResponse searchFinance(Long financeId) {
-        Finance search = financeRepo.findById(financeId).orElseThrow(() -> new RuntimeException("Finance not found"));
+        Finance search = getOwned(financeId);
         return toResponseFinance(search);
     }
 
     @Override
     public boolean updateFinance(Long financeId, FinanceRequest financeRequest) {
-        Finance update = financeRepo.findById(financeId).orElseThrow(() -> new RuntimeException("Business not found"));
+        Finance update = getOwned(financeId);
         if (financeRequest.getAmount() != null) {
             update.setAmount(financeRequest.getAmount());
             update.setTitle(financeRequest.getTitle());
             update.setCategory(financeRequest.getCategory());
-            update.setBusiness(businessRepo.findById(financeRequest.getBusinessId()).orElseThrow(() -> new RuntimeException("Business not found")));
-            update.setCreatedAt(LocalDateTime.now());
+            update.setDescription(financeRequest.getDescription());
+            if (financeRequest.getDate() != null) {
+                update.setCreatedAt(financeRequest.getDate().atStartOfDay());
+            }
             financeRepo.save(update);
         }
         return true;
@@ -65,14 +73,15 @@ public class FinanceServiceImpl implements FinanceService {
 
     @Override
     public boolean deleteFinance(Long id) {
-        Finance delete = financeRepo.findById(id).orElseThrow(() -> new RuntimeException("Business not found"));
-        financeRepo.delete(delete);
-        return false;
+        financeRepo.delete(getOwned(id));
+        return true;
     }
 
     @Override
     public List<FinanceResponse> getAllFinances() {
-        List<Finance> allFinances = financeRepo.findAll();
+        List<Finance> allFinances = accessGuard.isAdmin()
+                ? financeRepo.findAll()
+                : financeRepo.findByBusiness_BusinessId(accessGuard.currentBusinessId());
         return allFinances.stream()
                 .map(this::toResponseFinance)
                 .toList();
@@ -80,15 +89,27 @@ public class FinanceServiceImpl implements FinanceService {
 
     @Override
     public ExpenseSummaryResponse getExpenseSummary(Long businessId, String period) {
+        accessGuard.requireBusiness(businessId);
+        List<ChartDataPoint> chart = businessFigures.chart(businessId, ReportPeriod.buckets(period));
+        double current = chart.get(chart.size() - 1).getExpenses();
+        double previous = chart.get(chart.size() - 2).getExpenses();
         return ExpenseSummaryResponse.builder()
-                .totalExpenses(0.0)
-                .change(0.0)
-                .chartData(new ArrayList<>())
+                .totalExpenses(current)
+                .change(ReportPeriod.change(current, previous))
+                .chartData(chart)
                 .build();
+    }
+
+    private Finance getOwned(Long financeId) {
+        Finance finance = financeRepo.findById(financeId)
+                .orElseThrow(() -> new RuntimeException("Expense not found"));
+        accessGuard.requireBusiness(finance.getBusiness());
+        return finance;
     }
 
     public FinanceResponse toResponseFinance (Finance finance) {
         return FinanceResponse.builder().id(finance.getFinanceId()).amount(finance.getAmount())
+                .title(finance.getTitle()).description(finance.getDescription())
                 .category(finance.getCategory()).date(finance.getCreatedAt()).build();
     }
 }

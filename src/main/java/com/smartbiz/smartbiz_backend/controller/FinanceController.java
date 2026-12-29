@@ -17,7 +17,7 @@ public class FinanceController {
 
     @PostMapping("/save")
     public ResponseEntity<ApiResponse<FinanceResponse>> saveFinance (@RequestBody FinanceRequest financeRequest) {
-        System.out.println("Finance endpoint reached");
+        
         FinanceResponse save = financeService.saveFinance(financeRequest);
         return ResponseEntity.ok(ApiResponse.ok(save));
     }

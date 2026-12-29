@@ -17,6 +17,7 @@ public class ProductResponse {
     private String category;
     private Double cost;
     private Integer quantity;
+    private Long supplierId;
     private String supplierName;
     private LocalDateTime createdAt;
 }

@@ -18,4 +18,6 @@ public class BusinessResponse {
     private String phone;
     private String email;
     private LocalDateTime createdAt;
+    private String ownerName;
+    private String subscriptionPlan;
 }
