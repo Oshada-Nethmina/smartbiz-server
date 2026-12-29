@@ -1,5 +1,7 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
+import com.smartbiz.smartbiz_backend.service.SalesService;
+import com.smartbiz.smartbiz_backend.security.AccessGuard;
 import com.smartbiz.smartbiz_backend.dto.InvoiceResponse;
 import com.smartbiz.smartbiz_backend.dto.SalesItemResponse;
 import com.smartbiz.smartbiz_backend.entity.Sales;
@@ -16,8 +18,11 @@ import java.util.List;
 public class InvoiceServiceImpl implements InvoiceService {
     private final SalesRepo salesRepo;
     private final InvoiceItemRepo invoiceItemRepo;
+    private final SalesService salesService;
+    private final AccessGuard accessGuard;
     @Override
     public List<InvoiceResponse> getAllInvoices(Long businessId) {
+        accessGuard.requireBusiness(businessId);
         return salesRepo.findByBusiness_BusinessId(businessId)
                 .stream()
                 .map(this::mapToInvoiceResponse)
@@ -30,15 +35,13 @@ public class InvoiceServiceImpl implements InvoiceService {
         Sales sales = salesRepo.findById(salesId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found"));
 
+        accessGuard.requireBusiness(sales.getBusiness());
         return mapToInvoiceResponse(sales);
     }
 
     @Override
     public void deleteInvoice(Long salesId) {
-        Sales sales = salesRepo.findById(salesId)
-                .orElseThrow(() -> new RuntimeException("Invoice not found"));
-
-        salesRepo.delete(sales);
+        salesService.deleteSales(salesId);
     }
 
     private InvoiceResponse mapToInvoiceResponse(Sales sales) {

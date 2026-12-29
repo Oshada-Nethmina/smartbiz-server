@@ -1,5 +1,6 @@
 package com.smartbiz.smartbiz_backend.dto;
 
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,4 +17,5 @@ public class UserResponseDto {
     private String role;
     private Long businessId;
     private String businessName;
+    private LocalDateTime createdAt;
 }
