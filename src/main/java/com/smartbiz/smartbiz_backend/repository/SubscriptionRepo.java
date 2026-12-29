@@ -33,6 +33,7 @@ public interface SubscriptionRepo extends JpaRepository<Subscription,Long> {
     @Query("""
             SELECT s.plan.name, COUNT(s)
             FROM Subscription s
+            WHERE s.status = com.smartbiz.smartbiz_backend.enums.SubscriptionStatus.ACTIVE
             GROUP BY s.plan.name
             """)
     List<Object[]> getPlanUsage();

@@ -33,6 +33,7 @@ public class AIRequest {
     @JoinColumn(name = "user_user_id")
     private User user;
 
+    @CreationTimestamp
     private LocalDateTime createdAt;
 
 }

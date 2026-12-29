@@ -1,8 +1,10 @@
 package com.smartbiz.smartbiz_backend.security;
 
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.http.HttpStatus;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -36,15 +38,18 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Missing or expired token -> 401, so the frontend can send the user back to login
+                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/v1/auth/**").permitAll()
+                                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                                .requestMatchers("/api/v1/auth/**", "/v1/auth/**").permitAll()
 
                                 // Everyone logged in can view plans
                                 .requestMatchers(HttpMethod.GET, "/api/v1/subscription-plans/**")
                                 .hasAnyRole("OWNER", "ADMIN")
 
-// Only admins can modify plans
+                                // Only admins can modify plans
                                 .requestMatchers(HttpMethod.POST, "/api/v1/subscription-plans/**")
                                 .hasRole("ADMIN")
 
@@ -57,12 +62,22 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.DELETE, "/api/v1/subscription-plans/**")
                                 .hasRole("ADMIN")
 
-                        // Business users and admins
-                        .requestMatchers("/api/v1/subscriptions/**")
-                        .hasAnyRole("OWNER", "ADMIN")
+                                .requestMatchers("/api/v1/subscriptions/getAll", "/api/v1/subscriptions/statistics")
+                                .hasRole("ADMIN")
 
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
+                                .requestMatchers("/api/v1/subscriptions/**")
+                                .hasAnyRole("OWNER", "ADMIN")
+
+// Admin-only listings
+                                .requestMatchers("/api/v1/users/getAll")
+                                .hasRole("ADMIN")
+
+                                // Users
+                                .requestMatchers("/api/v1/users/**")
+                                .hasAnyRole("OWNER", "ADMIN")
+
+.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                                .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
@@ -90,7 +105,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOriginPatterns(List.of("*")); // ✅ allow all origins
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 

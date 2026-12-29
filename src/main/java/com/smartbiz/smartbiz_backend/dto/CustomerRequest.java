@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class CustomerRequest {
     @NotBlank private String name;
-    @Email @NotBlank private String email;
+    @Email private String email;
     private String phoneNumber;
     private String address;
     @NotNull private Long businessId;

@@ -12,11 +12,13 @@ public interface SalesRepo extends JpaRepository<Sales,Long> {
     List<Sales> findByBusiness_BusinessId(Long businessId);
     List<Sales> findByBusinessBusinessIdOrderBySalesDateDesc(Long businessId);
 
+    List<Sales> findTop5ByBusinessBusinessIdOrderBySalesDateDescSalesIdDesc(Long businessId);
+
     @Query("""
     SELECT SUM(s.totalAmount)
     FROM Sales s
     WHERE s.business.businessId = :businessId
-    AND s.salesDate BETWEEN :start AND :end
+    AND s.salesDate >= :start AND s.salesDate < :end
 """)
     Double sumTotalByBusinessIdAndDateBetween(
             @Param("businessId") Long businessId,

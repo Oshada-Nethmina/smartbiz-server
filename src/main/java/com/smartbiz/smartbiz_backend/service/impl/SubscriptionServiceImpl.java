@@ -1,5 +1,6 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
+import com.smartbiz.smartbiz_backend.security.AccessGuard;
 import com.smartbiz.smartbiz_backend.dto.SubscriptionRequest;
 import com.smartbiz.smartbiz_backend.dto.SubscriptionResponse;
 import com.smartbiz.smartbiz_backend.entity.Business;
@@ -23,13 +24,18 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriptionRepo subscriptionRepo;
     private  final SubscriptionPlanRepo subscriptionPlanRepo;
     private final BusinessRepo businessRepo;
+    private final AccessGuard accessGuard;
     @Override
     public SubscriptionResponse subscribe(SubscriptionRequest request) {
+        accessGuard.requireBusiness(request.getBusinessId());
         Business business = businessRepo.findById(request.getBusinessId())
                 .orElseThrow(() -> new RuntimeException("Business not found"));
 
         SubscriptionPlan plan = subscriptionPlanRepo.findById(request.getPlanId())
                 .orElseThrow(() -> new RuntimeException("Plan not found"));
+        if (!Boolean.TRUE.equals(plan.getActive())) {
+            throw new RuntimeException("This plan is not available");
+        }
 
         Subscription subscription = subscriptionRepo
                 .findByBusiness(business)
@@ -49,6 +55,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     public SubscriptionResponse getBusinessSubscription(Long businessId) {
+        accessGuard.requireBusiness(businessId);
 
         Business business = businessRepo.findById(businessId)
                 .orElseThrow(() -> new RuntimeException("Business not found"));
@@ -68,6 +75,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
     @Override
     public boolean cancelSubscription(Long businessId) {
+        accessGuard.requireBusiness(businessId);
         Business business = businessRepo.findById(businessId)
                 .orElseThrow(() -> new RuntimeException("Business not found"));
 

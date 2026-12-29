@@ -1,11 +1,13 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
+import lombok.extern.slf4j.Slf4j;
 import com.smartbiz.smartbiz_backend.service.OpenAIService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 public class OpenAIServiceImpl implements OpenAIService {
     @org.springframework.beans.factory.annotation.Value("${app.openai.api-key}")
@@ -45,6 +47,11 @@ public class OpenAIServiceImpl implements OpenAIService {
                 }
 
                 String responseBody = responseBodyObj.string();
+                if (!response.isSuccessful()) {
+                    log.warn("OpenAI returned {}: {}", response.code(), responseBody);
+                    throw new RuntimeException("status " + response.code()
+                            + (response.code() == 401 ? " - check app.openai.api-key" : ""));
+                }
 
                 com.fasterxml.jackson.databind.JsonNode json =
                         new com.fasterxml.jackson.databind.ObjectMapper()

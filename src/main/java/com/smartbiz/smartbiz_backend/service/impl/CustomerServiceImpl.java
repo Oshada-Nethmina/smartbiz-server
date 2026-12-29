@@ -1,5 +1,6 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
+import com.smartbiz.smartbiz_backend.security.AccessGuard;
 import com.smartbiz.smartbiz_backend.dto.CustomerRequest;
 import com.smartbiz.smartbiz_backend.dto.CustomerResponse;
 import com.smartbiz.smartbiz_backend.entity.Business;
@@ -19,9 +20,11 @@ public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepo customerRepo;
     private final BusinessRepo businessRepo;
+    private final AccessGuard accessGuard;
 
     @Override
     public CustomerResponse saveCustomer(CustomerRequest customerRequest) {
+        accessGuard.requireBusiness(customerRequest.getBusinessId());
         Business business = businessRepo.findById(customerRequest.getBusinessId())
                 .orElseThrow(() -> new RuntimeException("Business not found"));
 
@@ -39,25 +42,19 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public CustomerResponse findCustomer(Long id) {
-        return customerRepo.findById(id)
-                .map(this::mapToResponse)
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
+        return mapToResponse(getOwned(id));
     }
 
     @Override
     public boolean updateCustomer(Long id, CustomerRequest customerRequest) {
 
-        Customer update = customerRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Customer not found"));
-
-        Business business = businessRepo.findById(customerRequest.getBusinessId())
-                .orElseThrow(() -> new RuntimeException("Business not found"));
+        Customer update = getOwned(id);
 
         update.setName(customerRequest.getName());
         update.setEmail(customerRequest.getEmail());
         update.setAddress(customerRequest.getAddress());
         update.setPhoneNumber(customerRequest.getPhoneNumber());
-        update.setBusiness(business);
+        
 
         customerRepo.save(update);
 
@@ -67,16 +64,25 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public void deleteCustomer(Long id) {
-        Customer delete = customerRepo.findById(id).orElseThrow();
+        Customer delete = getOwned(id);
         customerRepo.delete(delete);
     }
 
     @Override
     public List<CustomerResponse> getAllCustomers() {
-        List<Customer> allCustomers = customerRepo.findAll();
+        List<Customer> allCustomers = accessGuard.isAdmin()
+                ? customerRepo.findAll()
+                : customerRepo.findByBusiness_BusinessId(accessGuard.currentBusinessId());
         return allCustomers.stream()
                 .map(this::mapToResponse)
                 .toList();
+    }
+
+    private Customer getOwned(Long id) {
+        Customer customer = customerRepo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Customer not found"));
+        accessGuard.requireBusiness(customer.getBusiness());
+        return customer;
     }
 
     private CustomerResponse mapToResponse(Customer customer) {

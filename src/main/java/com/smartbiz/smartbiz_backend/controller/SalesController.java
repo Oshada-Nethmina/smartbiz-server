@@ -20,8 +20,7 @@ public class SalesController {
 
     @PostMapping("/save")
     public ResponseEntity<ApiResponse<SalesResponse>> saveSales(@RequestBody SalesRequest salesRequest) {
-        System.out.println("===== SAVE SALE =====");
-        System.out.println(salesRequest);
+        
         SalesResponse save = salesService.saveSales(salesRequest);
         return ResponseEntity.ok(ApiResponse.ok(save));
     }
