@@ -1,7 +1,7 @@
 package com.smartbiz.smartbiz_backend.entity;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.*;
+import jakarta.persistence.Column;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

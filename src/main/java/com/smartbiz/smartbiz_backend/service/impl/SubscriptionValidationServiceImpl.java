@@ -3,6 +3,7 @@ package com.smartbiz.smartbiz_backend.service.impl;
 import com.smartbiz.smartbiz_backend.entity.Business;
 import com.smartbiz.smartbiz_backend.entity.Subscription;
 import com.smartbiz.smartbiz_backend.enums.SubscriptionStatus;
+import com.smartbiz.smartbiz_backend.exception.ResourceNotFoundException;
 import com.smartbiz.smartbiz_backend.exception.SubscriptionException;
 import com.smartbiz.smartbiz_backend.repository.BusinessRepo;
 import com.smartbiz.smartbiz_backend.repository.ProductRepo;
@@ -11,7 +12,6 @@ import com.smartbiz.smartbiz_backend.repository.UserRepo;
 import com.smartbiz.smartbiz_backend.service.SubscriptionValidationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 
 @Service
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class SubscriptionValidationServiceImpl implements SubscriptionValidation
     private Subscription getSubscription(Long businessId){
 
         Business business = businessRepo.findById(businessId)
-                .orElseThrow(() -> new RuntimeException("Business not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Business"));
 
         return subscriptionRepo
                 .findByBusinessAndStatus(

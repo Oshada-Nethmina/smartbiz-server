@@ -1,14 +1,19 @@
 package com.smartbiz.smartbiz_backend.service;
 
-import com.smartbiz.smartbiz_backend.dto.SupplierRequest;
-import com.smartbiz.smartbiz_backend.dto.SupplierResponse;
+import com.smartbiz.smartbiz_backend.dto.request.SupplierRequest;
+import com.smartbiz.smartbiz_backend.dto.response.SupplierResponse;
 
 import java.util.List;
 
 public interface SupplierService {
+
+    SupplierResponse saveSupplier(SupplierRequest request);
+
+    SupplierResponse updateSupplier(Long supplierId, SupplierRequest request);
+
     SupplierResponse searchSupplier(Long supplierId);
-    SupplierResponse saveSupplier(SupplierRequest supplierRequest);
-    boolean deleteSupplier(Long supplierId);
-    boolean updateSupplier(Long supplierId, SupplierRequest supplierRequest);
+
+    void deleteSupplier(Long supplierId);
+
     List<SupplierResponse> getAllSuppliers();
 }

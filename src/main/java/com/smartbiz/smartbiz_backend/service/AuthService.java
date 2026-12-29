@@ -1,10 +1,10 @@
 package com.smartbiz.smartbiz_backend.service;
 
-import com.smartbiz.smartbiz_backend.dto.AuthResponseDto;
-import com.smartbiz.smartbiz_backend.dto.LoginRequestDto;
-import com.smartbiz.smartbiz_backend.dto.RegisterRequestDto;
+import com.smartbiz.smartbiz_backend.dto.request.LoginRequest;
+import com.smartbiz.smartbiz_backend.dto.request.RegisterRequest;
+import com.smartbiz.smartbiz_backend.dto.response.AuthResponse;
 
 public interface AuthService {
-    AuthResponseDto login (LoginRequestDto loginRequest);
-    AuthResponseDto register (RegisterRequestDto registerRequest);
+    AuthResponse login (LoginRequest loginRequest);
+    AuthResponse register (RegisterRequest registerRequest);
 }
