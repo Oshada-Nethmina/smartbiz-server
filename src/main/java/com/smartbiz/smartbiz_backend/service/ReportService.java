@@ -1,9 +1,12 @@
 package com.smartbiz.smartbiz_backend.service;
 
-import com.smartbiz.smartbiz_backend.dto.ProfitReportResponse;
-import com.smartbiz.smartbiz_backend.dto.ReportResponse;
+import com.smartbiz.smartbiz_backend.dto.response.ProfitReportResponse;
+import com.smartbiz.smartbiz_backend.dto.response.ReportResponse;
+import com.smartbiz.smartbiz_backend.enums.ReportPeriod;
 
 public interface ReportService {
-    ReportResponse getSalesReport(Long businessId, String period);
-    ProfitReportResponse getProfitReport(Long businessId, String period);
+
+    ReportResponse getSalesReport(Long businessId, ReportPeriod period);
+
+    ProfitReportResponse getProfitReport(Long businessId, ReportPeriod period);
 }

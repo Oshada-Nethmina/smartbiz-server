@@ -1,8 +1,11 @@
 package com.smartbiz.smartbiz_backend.entity;
 
-import org.hibernate.annotations.CreationTimestamp;
+import com.smartbiz.smartbiz_backend.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -22,7 +25,9 @@ public class User {
     private String name;
     private String email;
     private String password;
-    private String role;
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private UserRole role;
 
     @CreationTimestamp
     private LocalDateTime createdAt;

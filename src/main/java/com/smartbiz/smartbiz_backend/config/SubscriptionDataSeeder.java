@@ -1,14 +1,17 @@
 package com.smartbiz.smartbiz_backend.config;
 
+import com.smartbiz.smartbiz_backend.constants.AppConstants;
 import com.smartbiz.smartbiz_backend.entity.SubscriptionPlan;
 import com.smartbiz.smartbiz_backend.repository.SubscriptionPlanRepo;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SubscriptionDataSeeder implements CommandLineRunner {
@@ -20,7 +23,7 @@ public class SubscriptionDataSeeder implements CommandLineRunner {
 
         subscriptionPlanRepo.save(
                 SubscriptionPlan.builder()
-                        .name("Free")
+                        .name(AppConstants.FREE_PLAN)
                         .price(0.0)
                         .maxUsers(1)
                         .maxProducts(50)
@@ -78,7 +81,7 @@ public class SubscriptionDataSeeder implements CommandLineRunner {
                         .createdAt(LocalDateTime.now())
                         .build());
 
-        System.out.println("Subscription Plans Seeded");
+        log.info("Subscription plans seeded");
 
     }
 }

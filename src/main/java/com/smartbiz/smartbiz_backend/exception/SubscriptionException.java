@@ -1,7 +1,11 @@
 package com.smartbiz.smartbiz_backend.exception;
 
-public class SubscriptionException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+/** 403: the business's subscription does not allow this action. */
+public class SubscriptionException extends ApiException {
+
     public SubscriptionException(String message) {
-        super(message);
+        super(HttpStatus.FORBIDDEN, message);
     }
 }

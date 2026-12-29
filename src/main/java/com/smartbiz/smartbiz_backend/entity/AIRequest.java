@@ -1,11 +1,14 @@
 package com.smartbiz.smartbiz_backend.entity;
 
+import com.smartbiz.smartbiz_backend.enums.AIRequestType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -19,7 +22,9 @@ public class AIRequest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long requestId;
 
-    private String type;      // INSIGHT, EMAIL, MARKETING, INVOICE_SUMMARY
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private AIRequestType type;
     private String prompt;
     @Column(columnDefinition = "TEXT")
     private String response;

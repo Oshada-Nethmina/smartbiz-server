@@ -1,10 +1,14 @@
 package com.smartbiz.smartbiz_backend.controller;
 
-import com.smartbiz.smartbiz_backend.dto.AuthResponseDto;
-import com.smartbiz.smartbiz_backend.dto.LoginRequestDto;
-import com.smartbiz.smartbiz_backend.dto.RegisterRequestDto;
+import com.smartbiz.smartbiz_backend.dto.request.LoginRequest;
+import com.smartbiz.smartbiz_backend.dto.request.RegisterRequest;
+import com.smartbiz.smartbiz_backend.dto.response.ApiResponse;
+import com.smartbiz.smartbiz_backend.dto.response.AuthResponse;
 import com.smartbiz.smartbiz_backend.service.AuthService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,16 +22,12 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public AuthResponseDto login (@RequestBody LoginRequestDto loginRequestDto){
-        AuthResponseDto authResponseDto = authService.login(loginRequestDto);
-        return authResponseDto;
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok(authService.login(request)));
     }
 
     @PostMapping("/register")
-    public AuthResponseDto register (@RequestBody RegisterRequestDto registerRequestDto){
-        AuthResponseDto authResponseDto = authService.register(registerRequestDto);
-        return authResponseDto;
+    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(authService.register(request)));
     }
-
-
 }

@@ -1,7 +1,7 @@
 package com.smartbiz.smartbiz_backend.service.impl;
 
-import com.smartbiz.smartbiz_backend.dto.PlanUsageResponse;
-import com.smartbiz.smartbiz_backend.dto.SubscriptionStatisticsResponse;
+import com.smartbiz.smartbiz_backend.dto.response.PlanUsageResponse;
+import com.smartbiz.smartbiz_backend.dto.response.SubscriptionStatisticsResponse;
 import com.smartbiz.smartbiz_backend.enums.SubscriptionStatus;
 import com.smartbiz.smartbiz_backend.repository.SubscriptionPlanRepo;
 import com.smartbiz.smartbiz_backend.repository.SubscriptionRepo;
