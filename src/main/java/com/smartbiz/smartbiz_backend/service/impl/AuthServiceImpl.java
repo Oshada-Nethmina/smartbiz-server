@@ -12,7 +12,6 @@ import com.smartbiz.smartbiz_backend.entity.SubscriptionPlan;
 import com.smartbiz.smartbiz_backend.entity.User;
 import com.smartbiz.smartbiz_backend.enums.SubscriptionStatus;
 import com.smartbiz.smartbiz_backend.enums.UserRole;
-import com.smartbiz.smartbiz_backend.exception.BadRequestException;
 import com.smartbiz.smartbiz_backend.exception.DuplicateResourceException;
 import com.smartbiz.smartbiz_backend.exception.InvalidCredentialsException;
 import com.smartbiz.smartbiz_backend.exception.ResourceNotFoundException;
@@ -59,29 +58,17 @@ public class AuthServiceImpl implements AuthService {
         return signIn(userMapper.toResponse(user));
     }
 
+    // Public sign-up only ever creates business owners; the first admin comes from AdminDataSeeder
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (adminRepo.existsByEmail(request.getEmail()) || userRepo.existsByEmail(request.getEmail())) {
             throw new DuplicateResourceException("Email already exists");
         }
-        return signIn(request.getRole() == UserRole.ADMIN ? registerAdmin(request) : registerOwner(request));
-    }
-
-    private UserResponse registerAdmin(RegisterRequest request) {
-        return userMapper.toResponse(adminRepo.save(Admin.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .phone(request.getPhone())
-                .build()));
+        return signIn(registerOwner(request));
     }
 
     private UserResponse registerOwner(RegisterRequest request) {
-        if (request.getBusinessName() == null || request.getBusinessName().isBlank()) {
-            throw new BadRequestException("Business name is required");
-        }
-
         Business business = businessRepo.save(Business.builder()
                 .name(request.getBusinessName())
                 .address(request.getBusinessAddress())
