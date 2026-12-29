@@ -39,13 +39,21 @@ It ensures:
 ```
 com.smartbiz.smartbiz_backend
 │
-├── config          # Security & JWT configuration
+├── config          # Security, CORS and startup data
+├── constants       # Shared constants
 ├── controller      # REST API controllers
-├── service         # Business logic layer
-├── repository      # JPA repositories
+├── dto
+│   ├── request     # Request bodies with validation rules
+│   └── response    # Response bodies
 ├── entity          # Database entities
-├── dto             # Request & Response DTOs
-├── exception       # Global exception handling
+├── enums           # Roles, payment methods, statuses, periods
+├── exception       # Custom exceptions and the global handler
+├── mapper          # Entity ↔ DTO conversion
+├── repository      # JPA repositories
+├── security        # JWT filter, token helper, access checks
+├── service         # Service interfaces
+│   └── impl        # Service implementations
+├── util            # Helper classes
 └── SmartbizBackendApplication.java
 ```
 
@@ -81,11 +89,12 @@ Main Entities:
 * Product
 * Customer
 * Supplier
-* Sale
+* Sales
 * InvoiceItem
-* Expense
+* Finance (expenses)
 * AIRequest
 * Subscription
+* SubscriptionPlan
 * Admin
 
 Each Business has its own users, products, sales, and AI usage data.
@@ -114,30 +123,31 @@ Every AI interaction is logged in the `AIRequest` table for:
 ### 1️⃣ Clone Repository
 
 ```
-git clone https://github.com/your-username/smartbiz-backend.git
-cd smartbiz-backend
+git clone https://github.com/Oshada-Nethmina/smartbiz-server.git
+cd smartbiz-server
 ```
 
 ---
 
-### 2️⃣ Configure Database
+### 2️⃣ Configure the Application
 
-Create MySQL database:
-
-```
-CREATE DATABASE smartbiz_db;
-```
-
-Update `application.properties`:
+Copy the template and fill in your own values:
 
 ```
-spring.datasource.url=jdbc:mysql://localhost:3306/smartbiz_db
-spring.datasource.username=root
-spring.datasource.password=yourpassword
-
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
+cp src/main/resources/application.properties.example src/main/resources/application.properties
 ```
+
+| Setting | Purpose |
+|---|---|
+| `spring.datasource.*` | MySQL connection. The `smartbiz_db` database is created if it does not exist. |
+| `app.jwt.secret` | Long random text used to sign login tokens |
+| `app.openai.api-key` | OpenAI key for the AI features |
+| `app.cors.allowed-origins` | Frontend addresses allowed to call the API, separated by commas |
+| `app.admin.email`, `app.admin.password` | Creates the first admin at startup when no admin exists |
+
+`application.properties` is ignored by git because it holds secrets. Never commit it.
+
+Public sign-up only creates business owners.
 
 ---
 
@@ -146,7 +156,7 @@ spring.jpa.show-sql=true
 Using Maven:
 
 ```
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Or run `SmartbizBackendApplication.java` from IDE.
@@ -162,16 +172,22 @@ http://localhost:8080
 ## 📡 API Base URL
 
 ```
-http://localhost:8080/api
+http://localhost:8080/api/v1
 ```
 
 Example endpoints:
 
-* POST /api/auth/login
-* POST /api/products
-* GET /api/products
-* POST /api/sales
-* POST /api/ai/generate
+* POST /api/v1/auth/login
+* POST /api/v1/product/save
+* GET /api/v1/product/getAll
+* POST /api/v1/sales/save
+* POST /api/v1/ai/insight
+
+Successful responses with a body use this format:
+
+```
+{ "success": true, "message": null, "data": { } }
+```
 
 ---
 
